@@ -366,11 +366,11 @@ export async function generateInvoicePdf(data: PdfInvoiceData): Promise<Buffer> 
 
   // ─── 3. Line Items Table ───
   const colIdxX = margin + 10;
-  const colDescX = margin + 32;
+  const colDescX = margin + 42;
   const colQtyRight = margin + contentWidth * 0.63;
   const colRateRight = margin + contentWidth * 0.81;
   const colTotalRight = pageWidth - margin - 10;
-  const descMaxWidth = contentWidth * 0.52;
+  const descMaxWidth = contentWidth * 0.5;
 
   const drawTableHeader = () => {
     page.drawRectangle({
@@ -383,7 +383,7 @@ export async function generateInvoicePdf(data: PdfInvoiceData): Promise<Buffer> 
       borderWidth: 0.75,
     });
     const headerTextY = y - 15.5;
-    page.drawText("#", {
+    page.drawText("S.No", {
       x: colIdxX,
       y: headerTextY,
       size: 8,
