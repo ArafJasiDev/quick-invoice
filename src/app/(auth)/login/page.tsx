@@ -34,6 +34,21 @@ function LoginFormContent() {
     }
   }, [initialEmail, email]);
 
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash) return;
+    const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
+    const errCode = hashParams.get("error_code");
+    const errDesc = hashParams.get("error_description");
+    if (errCode === "otp_expired") {
+      setFormError(
+        "That password reset link has expired or was already used. Click 'Forgot password?' below to request a fresh link (use only the newest email)."
+      );
+    } else if (errDesc) {
+      setFormError(errDesc.replaceAll("+", " "));
+    }
+  }, []);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
