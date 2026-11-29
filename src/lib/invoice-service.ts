@@ -73,6 +73,7 @@ export function buildPdfDataFromInvoice(
     status: getDisplayInvoiceStatus(invoice.status, invoice.due_date),
     issueDate: invoice.issue_date,
     dueDate: invoice.due_date,
+    paidAt: invoice.paid_at,
     gstRate: Number(invoice.gst_rate),
     subtotalPaise: Number(invoice.subtotal_paise),
     gstPaise: Number(invoice.gst_paise),

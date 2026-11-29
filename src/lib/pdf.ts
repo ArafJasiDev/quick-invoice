@@ -9,7 +9,7 @@ import {
   type PDFImage,
   type PDFPage,
 } from "pdf-lib";
-import { formatDisplayDate } from "./dates";
+import { formatDisplayDate, formatDisplayDateTimeIST } from "./dates";
 import { formatINR } from "./money";
 
 export interface PdfInvoiceData {
@@ -17,6 +17,7 @@ export interface PdfInvoiceData {
   status: "draft" | "sent" | "paid" | "overdue";
   issueDate: string;
   dueDate: string;
+  paidAt?: string | null;
   gstRate: number;
   subtotalPaise: number;
   gstPaise: number;
@@ -282,7 +283,9 @@ export async function generateInvoicePdf(data: PdfInvoiceData): Promise<Buffer> 
   const customerMetaLines: string[] = [];
   if (data.customerEmail) customerMetaLines.push(data.customerEmail);
   if (data.customerPhone) customerMetaLines.push(data.customerPhone);
-  const cardHeight = Math.max(76, 44 + customerMetaLines.length * 14);
+  const showPaidOn = data.status === "paid" && Boolean(data.paidAt);
+  const rightMetaCount = showPaidOn ? 4 : 3;
+  const cardHeight = Math.max(24 + rightMetaCount * 16, 44 + customerMetaLines.length * 14);
   const cardBottomY = y - cardHeight;
 
   page.drawRectangle({
@@ -350,6 +353,9 @@ export async function generateInvoicePdf(data: PdfInvoiceData): Promise<Buffer> 
 
   drawMetaLine("Invoice Date", formatDisplayDate(data.issueDate));
   drawMetaLine("Due Date", formatDisplayDate(data.dueDate), true);
+  if (showPaidOn && data.paidAt) {
+    drawMetaLine("Paid On", formatDisplayDateTimeIST(data.paidAt));
+  }
   drawMetaLine(
     data.status === "paid" ? "Amount Paid" : "Amount Due",
     formatMoney(data.totalPaise),

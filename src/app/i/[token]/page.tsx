@@ -292,6 +292,11 @@ export default function PublicInvoicePage() {
                 <p className="font-semibold text-slate-900">
                   Due Date: {formatDisplayDate(invoice.dueDate)}
                 </p>
+                {invoice.status === "paid" && invoice.paidAt ? (
+                  <p className="font-medium text-emerald-700">
+                    Paid on: {formatDisplayDateTimeIST(invoice.paidAt)}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
@@ -307,7 +312,27 @@ export default function PublicInvoicePage() {
             ) : null}
           </div>
 
-          <div tabIndex={0} role="region" aria-label="Invoice items" className="qi-table-wrap">
+          {/* Mobile line-item cards */}
+          <ul className="space-y-2.5 sm:hidden">
+            {invoice.items.map((item) => (
+              <li
+                key={item.id}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+              >
+                <p className="text-sm font-medium text-slate-900">{item.description}</p>
+                <div className="mt-2 flex items-center justify-between text-xs text-slate-600">
+                  <span>
+                    {item.quantity} × {formatINR(item.unitPricePaise)}
+                  </span>
+                  <span className="text-sm font-bold text-slate-900">
+                    {formatINR(item.lineTotalPaise)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div tabIndex={0} role="region" aria-label="Invoice items" className="qi-table-wrap hidden sm:block">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-y border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
