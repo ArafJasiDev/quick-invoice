@@ -141,6 +141,18 @@ function LoginFormContent() {
               )}
             </button>
           </div>
+          <div className="flex justify-end pt-0.5">
+            <Link
+              href={
+                email.trim()
+                  ? `/forgot-password?email=${encodeURIComponent(email.trim().toLowerCase())}`
+                  : "/forgot-password"
+              }
+              className="text-xs font-medium text-blue-700 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
         </Field>
 
         <button
