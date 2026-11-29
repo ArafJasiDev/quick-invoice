@@ -15,6 +15,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { InvoiceEditorForm } from "@/components/InvoiceEditorForm";
 import {
   Alert,
@@ -51,6 +52,8 @@ export default function InvoiceDetailPage() {
   } | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [origin, setOrigin] = useState("");
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingDraft, setDeletingDraft] = useState(false);
 
   const loadInvoice = useCallback(async () => {
     setLoading(true);
@@ -127,16 +130,22 @@ export default function InvoiceDetailPage() {
 
   const handleDeleteDraft = async () => {
     if (!invoice || invoice.status !== "draft") return;
-    const res = await fetch(`/api/invoices/${invoice.id}`, { method: "DELETE" });
-    const json = (await res.json()) as { ok?: boolean; error?: string };
-    if (!res.ok) {
-      setActionAlert({
-        variant: "error",
-        message: json.error ?? "Could not delete draft.",
-      });
-      return;
+    setDeletingDraft(true);
+    try {
+      const res = await fetch(`/api/invoices/${invoice.id}`, { method: "DELETE" });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setActionAlert({
+          variant: "error",
+          message: json.error ?? "Could not delete draft.",
+        });
+        return;
+      }
+      router.push("/dashboard");
+    } finally {
+      setDeletingDraft(false);
+      setConfirmDeleteOpen(false);
     }
-    router.push("/dashboard");
   };
 
   if (loading) {
@@ -563,7 +572,7 @@ export default function InvoiceDetailPage() {
             <div className="mt-6 border-t border-slate-100 pt-4">
               <button
                 type="button"
-                onClick={() => void handleDeleteDraft()}
+                onClick={() => setConfirmDeleteOpen(true)}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:underline"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -573,6 +582,16 @@ export default function InvoiceDetailPage() {
           ) : null}
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="Delete draft invoice?"
+        message={`Are you sure you want to delete ${invoice.invoiceNumber}? This action cannot be undone.`}
+        confirmLabel="Confirm Delete"
+        busy={deletingDraft}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={handleDeleteDraft}
+      />
     </div>
   );
 }

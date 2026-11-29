@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   Alert,
   Card,
@@ -29,6 +30,9 @@ export default function CustomersPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CustomerDTO | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
@@ -109,17 +113,26 @@ export default function CustomersPage() {
     }
   };
 
-  const handleDelete = async (cust: CustomerDTO) => {
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
     setBanner(null);
-    setError(null);
-    const res = await fetch(`/api/customers/${cust.id}`, { method: "DELETE" });
-    const json = (await res.json()) as { ok?: boolean; error?: string };
-    if (!res.ok) {
-      setError(json.error ?? "Could not delete customer.");
-      return;
+    setActionError(null);
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/customers/${pendingDelete.id}`, { method: "DELETE" });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setActionError(json.error ?? "Could not delete customer.");
+        return;
+      }
+      setBanner(`Removed ${pendingDelete.name}.`);
+      await loadCustomers();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Could not delete customer.");
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
     }
-    setBanner(`Removed ${cust.name}.`);
-    await loadCustomers();
   };
 
   return (
@@ -140,6 +153,7 @@ export default function CustomersPage() {
       </div>
 
       {banner ? <Alert variant="success">{banner}</Alert> : null}
+      {actionError ? <Alert variant="error">{actionError}</Alert> : null}
 
       {showForm ? (
         <Card className="p-5 sm:p-6">
@@ -282,7 +296,7 @@ export default function CustomersPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => void handleDelete(cust)}
+                        onClick={() => setPendingDelete(cust)}
                         aria-label={`Delete ${cust.name}`}
                         className="rounded-lg border border-slate-200 p-2 text-rose-700 hover:bg-rose-50"
                       >
@@ -322,7 +336,7 @@ export default function CustomersPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => void handleDelete(cust)}
+                            onClick={() => setPendingDelete(cust)}
                             className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
                           >
                             Delete
@@ -337,6 +351,20 @@ export default function CustomersPage() {
           </>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete customer?"
+        message={
+          pendingDelete
+            ? `Are you sure you want to delete ${pendingDelete.name}? This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Confirm Delete"
+        busy={deleting}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
