@@ -506,13 +506,14 @@ export async function generateInvoicePdf(data: PdfInvoiceData): Promise<Buffer> 
   });
 
   // ─── 4. Totals Summary Box (right-aligned) ───
-  ensureSpace(105);
+  ensureSpace(112);
   y -= 16;
 
-  const boxWidth = 225;
+  const boxWidth = 230;
   const boxX = pageWidth - margin - boxWidth;
   const boxTopY = y;
-  const boxHeight = data.status === "paid" ? 96 : 78;
+  const isPaid = data.status === "paid";
+  const boxHeight = isPaid ? 96 : 72;
 
   page.drawRectangle({
     x: boxX,
@@ -524,41 +525,41 @@ export async function generateInvoicePdf(data: PdfInvoiceData): Promise<Buffer> 
     borderWidth: 0.75,
   });
 
-  let totY = boxTopY - 17;
-  const drawTotalRow = (label: string, value: string) => {
+  const drawTotalRow = (rowY: number, label: string, value: string) => {
     page.drawText(label, {
       x: boxX + 12,
-      y: totY,
+      y: rowY,
       size: 9,
       font: regularFont,
       color: slate500,
     });
     page.drawText(value, {
       x: rightAlignX(value, regularFont, 9, boxX + boxWidth - 12),
-      y: totY,
+      y: rowY,
       size: 9,
       font: regularFont,
       color: slate900,
     });
-    totY -= 17;
   };
 
-  drawTotalRow("Subtotal", formatMoney(data.subtotalPaise));
-  drawTotalRow(`GST (${data.gstRate}%)`, formatMoney(data.gstPaise));
+  drawTotalRow(boxTopY - 17, "Subtotal", formatMoney(data.subtotalPaise));
+  drawTotalRow(boxTopY - 34, `GST (${data.gstRate}%)`, formatMoney(data.gstPaise));
 
-  // Highlighted total band
+  // Highlighted total band sits cleanly below GST with 8pt clearance
+  const bandHeight = 28;
+  const bandBottomY = boxTopY - 44 - bandHeight;
   page.drawRectangle({
     x: boxX,
-    y: totY - 8,
+    y: bandBottomY,
     width: boxWidth,
-    height: 26,
+    height: bandHeight,
     color: brandBlueSoft,
     borderColor: brandBlueBorder,
     borderWidth: 0.75,
   });
   page.drawText("Total", {
     x: boxX + 12,
-    y: totY,
+    y: bandBottomY + 10,
     size: 10.5,
     font: boldFont,
     color: slate900,
@@ -566,14 +567,14 @@ export async function generateInvoicePdf(data: PdfInvoiceData): Promise<Buffer> 
   const grandTotalText = formatMoney(data.totalPaise);
   page.drawText(grandTotalText, {
     x: rightAlignX(grandTotalText, boldFont, 11, boxX + boxWidth - 12),
-    y: totY,
+    y: bandBottomY + 10,
     size: 11,
     font: boldFont,
     color: brandBlue,
   });
 
-  if (data.status === "paid") {
-    const paidRowY = totY - 22;
+  if (isPaid) {
+    const paidRowY = bandBottomY - 16;
     page.drawText("Balance Due", {
       x: boxX + 12,
       y: paidRowY,
