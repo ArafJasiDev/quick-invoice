@@ -37,8 +37,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={notoSans.variable}>
-      <body className="min-h-dvh font-sans antialiased">{children}</body>
+    <html lang="en" className={notoSans.variable} suppressHydrationWarning>
+      <body className="min-h-dvh font-sans antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }
