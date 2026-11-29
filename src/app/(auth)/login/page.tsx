@@ -184,11 +184,11 @@ function LoginFormContent() {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-dvh flex-col justify-center bg-slate-50 px-4 py-10">
+    <div className="flex min-h-dvh flex-col justify-center bg-[#f4f6fb] px-4 py-10">
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="text-center">
           <Link href="/" className="inline-flex items-center gap-2 font-bold text-slate-900">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-sm font-bold text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white shadow-sm">
               QI
             </span>
             <span className="text-xl tracking-tight">Quick Invoice</span>

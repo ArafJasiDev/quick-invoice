@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-noto), "Noto Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
 :root {
   --target-size: 36px;
 }
@@ -15,10 +19,19 @@ html {
 }
 
 body {
-  background-color: #f8fafc;
+  background-color: #f4f6fb;
   color: #0f172a;
+  font-family: var(--font-noto), "Noto Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+}
+
+input,
+button,
+select,
+textarea {
+  font-family: inherit;
 }
 
 h1,
@@ -39,7 +52,7 @@ img {
 
 /* Consistent accessible focus indicators */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #1d4ed8;
+  outline: 2px solid #4f46e5;
   outline-offset: 2px;
 }
 

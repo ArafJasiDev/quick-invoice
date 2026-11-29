@@ -49,15 +49,15 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+    <div className="min-h-dvh bg-[#f4f6fb] text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/dashboard"
               className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 font-bold text-slate-900"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-sm font-bold text-white">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white shadow-sm">
                 QI
               </span>
               <span className="truncate text-base tracking-tight">{businessName}</span>
@@ -76,7 +76,7 @@ export function AppShell({
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
                     active
-                      ? "bg-blue-50 text-blue-800"
+                      ? "bg-indigo-50 text-indigo-700"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
@@ -90,7 +90,7 @@ export function AppShell({
           <div className="flex items-center gap-2">
             <Link
               href="/invoices/new"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">New Invoice</span>

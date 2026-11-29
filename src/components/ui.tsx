@@ -81,7 +81,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-slate-200 bg-white shadow-xs ${className}`}
+      className={`rounded-2xl border border-slate-200/90 bg-white shadow-sm ${className}`}
     >
       {children}
     </div>
@@ -135,7 +135,7 @@ export function Field({
 export function Spinner({ label = "Loading..." }: { label?: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm text-slate-600">
-      <Loader2 className="h-4 w-4 animate-spin text-blue-700" aria-hidden="true" />
+      <Loader2 className="h-4 w-4 animate-spin text-indigo-600" aria-hidden="true" />
       <span>{label}</span>
     </span>
   );
@@ -160,10 +160,10 @@ export function EmptyState({
 }
 
 export const inputClassName =
-  "qi-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-blue-700 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500";
+  "qi-input w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 shadow-xs transition-all focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500";
 
 export const primaryButtonClassName =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const secondaryButtonClassName =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-xs transition-colors hover:bg-slate-50 hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-60";

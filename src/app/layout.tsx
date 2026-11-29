@@ -15,7 +15,7 @@ const notoSans = localFont({
       style: "normal",
     },
   ],
-  variable: "--font-sans",
+  variable: "--font-noto",
   display: "swap",
 });
 
