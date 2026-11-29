@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { decryptSecret, verifyRazorpayWebhookSignature } from "@/lib/crypto";
+import { sendPaymentConfirmationEmails } from "@/lib/payment-receipt";
 import type { BusinessRow, InvoiceRow } from "@/lib/supabase/mappers";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -119,7 +120,7 @@ export async function POST(
       );
     }
 
-    const { error: recErr } = await admin.rpc("record_razorpay_payment", {
+    const { data: recData, error: recErr } = await admin.rpc("record_razorpay_payment", {
       p_invoice_id: invoiceRow.id,
       p_razorpay_order_id: orderId,
       p_razorpay_payment_id: payment.id,
@@ -131,6 +132,17 @@ export async function POST(
 
     if (recErr) {
       return NextResponse.json({ error: recErr.message }, { status: 500 });
+    }
+
+    const recRow = Array.isArray(recData) ? recData[0] : recData;
+    if (!recRow?.already_recorded && invoiceRow.status !== "paid") {
+      await sendPaymentConfirmationEmails({
+        admin,
+        invoice: invoiceRow,
+        razorpayPaymentId: payment.id,
+        amountPaise: paidAmount,
+        paidAtIso: new Date().toISOString(),
+      });
     }
 
     return NextResponse.json({ ok: true });
