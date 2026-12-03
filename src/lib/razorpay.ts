@@ -18,6 +18,31 @@ export interface RazorpayOrderResponse {
   currency: string;
   receipt: string;
   status: string;
+  notes?: Record<string, string> | unknown[];
+}
+
+async function razorpayGet<T>(params: {
+  path: string;
+  keyId: string;
+  keySecret: string;
+  fallbackError: string;
+}): Promise<T> {
+  const response = await fetch(`${RAZORPAY_API_BASE}${params.path}`, {
+    method: "GET",
+    headers: {
+      Authorization: buildAuthHeader(params.keyId, params.keySecret),
+    },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as RazorpayErrorBody;
+    throw new Error(
+      body.error?.description ?? `${params.fallbackError} (${response.status}).`
+    );
+  }
+
+  return (await response.json()) as T;
 }
 
 export interface RazorpayPaymentResponse {
@@ -117,23 +142,23 @@ export async function fetchRazorpayPayment(params: {
   keySecret: string;
   paymentId: string;
 }): Promise<RazorpayPaymentResponse> {
-  const response = await fetch(
-    `${RAZORPAY_API_BASE}/payments/${encodeURIComponent(params.paymentId)}`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: buildAuthHeader(params.keyId, params.keySecret),
-      },
-      cache: "no-store",
-    }
-  );
+  return razorpayGet<RazorpayPaymentResponse>({
+    path: `/payments/${encodeURIComponent(params.paymentId)}`,
+    keyId: params.keyId,
+    keySecret: params.keySecret,
+    fallbackError: "Could not verify payment with Razorpay",
+  });
+}
 
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as RazorpayErrorBody;
-    throw new Error(
-      body.error?.description ?? `Could not verify payment with Razorpay (${response.status}).`
-    );
-  }
-
-  return (await response.json()) as RazorpayPaymentResponse;
+export async function fetchRazorpayOrder(params: {
+  keyId: string;
+  keySecret: string;
+  orderId: string;
+}): Promise<RazorpayOrderResponse> {
+  return razorpayGet<RazorpayOrderResponse>({
+    path: `/orders/${encodeURIComponent(params.orderId)}`,
+    keyId: params.keyId,
+    keySecret: params.keySecret,
+    fallbackError: "Could not verify order with Razorpay",
+  });
 }

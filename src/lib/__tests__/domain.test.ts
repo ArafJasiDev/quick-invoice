@@ -27,6 +27,8 @@ import {
 import { computeMonthlyMetrics } from "../dashboard";
 import { generateInvoicePdf } from "../pdf";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
 describe("money calculations and Indian formatting", () => {
   it("computes exact paisa math for 3 × ₹333.33 at 18% GST", () => {
@@ -260,5 +262,60 @@ describe("PDF generation", () => {
 
     expect(pdf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
     expect(pdf.length).toBeGreaterThan(5000);
+  });
+});
+
+describe("payment RPC privilege hardening", () => {
+  it("revokes record_razorpay_payment from public/anon/authenticated and grants only to service_role", () => {
+    const migrationPath = path.join(
+      process.cwd(),
+      "supabase",
+      "migrations",
+      "0002_harden_record_razorpay_payment.sql"
+    );
+    expect(fs.existsSync(migrationPath)).toBe(true);
+
+    const sql = fs.readFileSync(migrationPath, "utf8").toLowerCase().replaceAll(/\s+/g, " ");
+    expect(sql).toContain(
+      "revoke all on function public.record_razorpay_payment( uuid, text, text, bigint, text, text, jsonb ) from public, anon, authenticated"
+    );
+    expect(sql).toContain(
+      "grant execute on function public.record_razorpay_payment( uuid, text, text, bigint, text, text, jsonb ) to service_role"
+    );
+  });
+
+  it("calls record_razorpay_payment exclusively through server-side service-role admin clients", () => {
+    const verifyRoute = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "src",
+        "app",
+        "api",
+        "public",
+        "invoices",
+        "[token]",
+        "verify",
+        "route.ts"
+      ),
+      "utf8"
+    );
+    const webhookRoute = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "src",
+        "app",
+        "api",
+        "webhooks",
+        "razorpay",
+        "[businessId]",
+        "route.ts"
+      ),
+      "utf8"
+    );
+
+    expect(verifyRoute).toContain("createSupabaseAdminClient()");
+    expect(verifyRoute).toContain('admin.rpc("record_razorpay_payment"');
+    expect(webhookRoute).toContain("createSupabaseAdminClient()");
+    expect(webhookRoute).toContain('admin.rpc("record_razorpay_payment"');
   });
 });

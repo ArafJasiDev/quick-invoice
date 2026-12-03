@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { decryptSecret, verifyRazorpayCheckoutSignature } from "@/lib/crypto";
 import { sendPaymentConfirmationEmails } from "@/lib/payment-receipt";
-import { fetchRazorpayPayment } from "@/lib/razorpay";
+import { fetchRazorpayOrder, fetchRazorpayPayment } from "@/lib/razorpay";
 import type { BusinessRow, InvoiceRow } from "@/lib/supabase/mappers";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -12,14 +12,17 @@ export async function POST(
   try {
     const { token } = await context.params;
     const body = (await request.json().catch(() => ({}))) as {
-      razorpay_order_id?: string;
-      razorpay_payment_id?: string;
-      razorpay_signature?: string;
+      razorpay_order_id?: unknown;
+      razorpay_payment_id?: unknown;
+      razorpay_signature?: unknown;
     };
 
-    const orderId = (body.razorpay_order_id ?? "").trim();
-    const paymentId = (body.razorpay_payment_id ?? "").trim();
-    const signature = (body.razorpay_signature ?? "").trim();
+    const orderId =
+      typeof body.razorpay_order_id === "string" ? body.razorpay_order_id.trim() : "";
+    const paymentId =
+      typeof body.razorpay_payment_id === "string" ? body.razorpay_payment_id.trim() : "";
+    const signature =
+      typeof body.razorpay_signature === "string" ? body.razorpay_signature.trim() : "";
 
     if (!orderId || !paymentId || !signature) {
       return NextResponse.json(
@@ -39,6 +42,21 @@ export async function POST(
       return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
     }
     const invoice = invData as InvoiceRow;
+
+    // Bind the submitted orderId to the Razorpay order stored on this invoice
+    const expectedOrderId = (invoice.razorpay_order_id ?? "").trim();
+    if (!expectedOrderId) {
+      return NextResponse.json(
+        { error: "No Razorpay payment order exists for this invoice." },
+        { status: 400 }
+      );
+    }
+    if (orderId !== expectedOrderId) {
+      return NextResponse.json(
+        { error: "Payment order does not match this invoice." },
+        { status: 400 }
+      );
+    }
 
     const { data: bizData, error: bizError } = await admin
       .from("businesses")
@@ -76,19 +94,54 @@ export async function POST(
       );
     }
 
-    // Confirm directly with Razorpay API using this business's credentials
-    const rzpPayment = await fetchRazorpayPayment({
-      keyId: biz.razorpay_key_id,
-      keySecret,
-      paymentId,
-    });
+    // Confirm both payment and order directly with Razorpay API using this business's credentials
+    const [rzpPayment, rzpOrder] = await Promise.all([
+      fetchRazorpayPayment({
+        keyId: biz.razorpay_key_id,
+        keySecret,
+        paymentId,
+      }),
+      fetchRazorpayOrder({
+        keyId: biz.razorpay_key_id,
+        keySecret,
+        orderId: expectedOrderId,
+      }),
+    ]);
 
-    if (rzpPayment.order_id !== orderId) {
+    if (rzpPayment.id !== paymentId || rzpPayment.order_id !== expectedOrderId) {
       return NextResponse.json(
         { error: "Payment order mismatch." },
         { status: 400 }
       );
     }
+
+    const orderNotes =
+      rzpOrder.notes && !Array.isArray(rzpOrder.notes) ? rzpOrder.notes : null;
+    const orderInvoiceId =
+      typeof orderNotes?.invoice_id === "string" ? orderNotes.invoice_id.trim() : "";
+    const orderBusinessId =
+      typeof orderNotes?.business_id === "string" ? orderNotes.business_id.trim() : "";
+
+    if (
+      rzpOrder.id !== expectedOrderId ||
+      !orderInvoiceId ||
+      orderInvoiceId !== invoice.id ||
+      !orderBusinessId ||
+      orderBusinessId !== invoice.business_id
+    ) {
+      return NextResponse.json(
+        { error: "Payment order does not belong to this invoice." },
+        { status: 400 }
+      );
+    }
+
+    if (rzpOrder.currency !== "INR" || Number(rzpOrder.amount) < Number(invoice.total_paise)) {
+      return NextResponse.json(
+        { error: "Payment order amount does not match invoice total." },
+        { status: 400 }
+      );
+    }
+
     if (rzpPayment.currency !== "INR" || rzpPayment.amount < Number(invoice.total_paise)) {
       return NextResponse.json(
         { error: "Payment amount does not match invoice total." },
@@ -102,9 +155,25 @@ export async function POST(
       );
     }
 
+    const { data: existingPayment, error: existingPaymentErr } = await admin
+      .from("payments")
+      .select("invoice_id")
+      .eq("razorpay_payment_id", paymentId)
+      .maybeSingle();
+
+    if (existingPaymentErr) {
+      return NextResponse.json({ error: existingPaymentErr.message }, { status: 500 });
+    }
+    if (existingPayment && existingPayment.invoice_id !== invoice.id) {
+      return NextResponse.json(
+        { error: "This payment belongs to a different invoice." },
+        { status: 400 }
+      );
+    }
+
     const { data: recData, error: recError } = await admin.rpc("record_razorpay_payment", {
       p_invoice_id: invoice.id,
-      p_razorpay_order_id: orderId,
+      p_razorpay_order_id: expectedOrderId,
       p_razorpay_payment_id: paymentId,
       p_amount_paise: rzpPayment.amount,
       p_currency: rzpPayment.currency,
